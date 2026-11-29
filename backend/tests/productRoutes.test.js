@@ -193,7 +193,7 @@ describe("createProduct", () => {
   });
 
   test("returns 400 for a negative or non-numeric price", async () => {
-    for (const price of [-1, "abc"]) {
+    for (const price of [-1, "abc", true, " "]) {
       const res = mockRes();
       await createProduct(makeReq({ price }), res);
       expect(res.status).toHaveBeenCalledWith(400);

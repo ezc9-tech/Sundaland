@@ -1,6 +1,13 @@
 import {prisma} from "../utils/prisma.ts";
 import {recordActivity} from "../utils/activityLog.js";
 
+function isNumericInput(value) {
+    return (
+        (typeof value === "number" && Number.isFinite(value)) ||
+        (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)))
+    );
+}
+
 // Limits order queries to orders containing products the seller's company owns.
 // Admins see everything.
 function sellerOwnsItems(user) {
@@ -18,20 +25,28 @@ function sellerOwnsItems(user) {
 
 export async function createOrder(req,res) {
     try {
+        const body = req.body;
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+            return res.status(400).json({error: "Request body must be a JSON object"});
+        }
+
+        const productId = Number(body.productId);
+        const shippingAddress = typeof body.shippingAddress === "string"
+            ? body.shippingAddress.trim()
+            : "";
+        if (!Number.isInteger(productId) || productId <= 0 ||
+            !isNumericInput(body.productId) || !shippingAddress) {
+            return res.status(400).json({error: "productId and shippingAddress are required"});
+        }
+        const quantity = body.quantity === undefined ? 1 : Number(body.quantity);
+        if (!isNumericInput(body.quantity ?? 1) || !Number.isInteger(quantity) || quantity < 1)
+        {
+            return res.status(400).json({error: "Quantity must be at least 1"});
+        }
         if (req.user.role !== "buyer") {
             return res.status(403).json({error: "Only buyers can place orders"});
         }
 
-        const productId = parseInt(req.body.productId);
-        const {shippingAddress} = req.body;
-        if(Number.isNaN(productId) || !shippingAddress) {
-            return res.status(400).json({error: "productId and shippingAddress are required"});
-        }
-        const quantity = req.body.quantity === undefined ? 1 : Number(req.body.quantity);
-        if (!Number.isInteger(quantity) || quantity < 1)
-        {
-            return res.status(400).json({error: "Quantity must be at least 1"});
-        }
         const product = await prisma.product.findFirst({
             where: {id: productId, approved: true, isActive: true},
         });
@@ -108,11 +123,15 @@ export async function requestRefund(req,res) {
         if (req.user.role !== "buyer") {
             return res.status(403).json({error: "Only buyers can request a refund"});
         }
-        const orderId = parseInt(req.params.id);
-        if(Number.isNaN(orderId)) {
+        const orderId = Number(req.params.id);
+        if(!Number.isInteger(orderId) || orderId <= 0) {
             return res.status(400).json({error: "Invalid order ID"});
         }
-        const {reason} = req.body;
+        const body = req.body;
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+            return res.status(400).json({error: "Request body must be a JSON object"});
+        }
+        const {reason} = body;
         if (typeof reason !== "string" || !reason.trim()) {
             return res.status(400).json({error: "Refund reason required."});
         }
@@ -180,8 +199,8 @@ async function resolveRefund(req, res, approve) {
             return res.status(403).json({error: "Only sellers can resolve refund requests"});
         }
 
-        const orderId = parseInt(req.params.id);
-        if (Number.isNaN(orderId)) {
+        const orderId = Number(req.params.id);
+        if (!Number.isInteger(orderId) || orderId <= 0) {
             return res.status(400).json({error: "Invalid order ID"});
         }
 

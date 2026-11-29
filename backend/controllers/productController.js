@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { verifyToken } from "../middleware/auth.js";
+import { validateRequest } from "../middleware/validateRequest.js";
 import {
     getProducts,
     getProductById,
@@ -13,17 +14,17 @@ import {
 
 const productRoutes = Router()
 
-productRoutes.get("/", getProducts);
-productRoutes.get("/tags", getProductTags);
+productRoutes.get("/", validateRequest("GET"), getProducts);
+productRoutes.get("/tags", validateRequest("GET"), getProductTags);
 
-productRoutes.post("/", verifyToken, createProduct);
+productRoutes.post("/", validateRequest("POST", { jsonBody: true }), verifyToken, createProduct);
 
-productRoutes.get("/mine", verifyToken, getMyProducts);
-productRoutes.get("/mine/:id", verifyToken, getMyProduct);
+productRoutes.get("/mine", validateRequest("GET"), verifyToken, getMyProducts);
+productRoutes.get("/mine/:id", validateRequest("GET"), verifyToken, getMyProduct);
 
-productRoutes.get("/:id", getProductById);
+productRoutes.get("/:id", validateRequest("GET"), getProductById);
 
-productRoutes.patch("/:id", verifyToken, updateProduct);
-productRoutes.delete("/:id", verifyToken, deleteProduct);
+productRoutes.patch("/:id", validateRequest("PATCH", { jsonBody: true }), verifyToken, updateProduct);
+productRoutes.delete("/:id", validateRequest("DELETE"), verifyToken, deleteProduct);
 
 export default productRoutes;

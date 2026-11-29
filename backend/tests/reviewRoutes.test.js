@@ -97,7 +97,7 @@ describe("createReview", () => {
     test("rejects a request with no body", async () => {
         const res = await call(createReview, {user: buyer});
         expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith({error: "Invalid product ID"});
+        expect(res.json).toHaveBeenCalledWith({error: "Request body must be a JSON object"});
     });
 });
 

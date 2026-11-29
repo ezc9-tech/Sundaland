@@ -8,10 +8,19 @@ dotenv.config();
 
 export async function login(req, res) {
   try {
-    const { email, password } = req.body;
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ error: "Request body must be a JSON object" });
+    }
 
-    if (!email || !password) {
-      return res.status(401).json({ error: "Missing required fields!" });
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = body.password;
+
+    if (!email || typeof password !== "string" || !password) {
+      return res.status(400).json({ error: "Email and password are required" });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: "Email is invalid" });
     }
 
     const existingUser = await prisma.user.findFirst({
@@ -74,7 +83,11 @@ export async function login(req, res) {
 
 export async function register(req, res) {
   try {
-    const body = req.body ?? {};
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ error: "Request body must be a JSON object" });
+    }
+
     const firstName = body.firstName ?? body.first_name;
     const lastName = body.lastName ?? body.last_name;
     const phoneNumber = body.phoneNumber ?? body.phone_number;
@@ -85,17 +98,19 @@ export async function register(req, res) {
     const password = body.password;
 
     if (
-      !firstName ||
-      !lastName ||
-      !phoneNumber ||
-      !role ||
-      !address ||
-      !dateOfBirth ||
+      typeof firstName !== "string" || !firstName.trim() ||
+      typeof lastName !== "string" || !lastName.trim() ||
+      typeof phoneNumber !== "string" || !phoneNumber.trim() ||
+      typeof address !== "string" || !address.trim() ||
+      typeof dateOfBirth !== "string" || !dateOfBirth ||
       !email ||
-      typeof password !== "string" ||
-      !password
+      typeof password !== "string" || !password
     ) {
       return res.status(400).json({ error: "Missing required fields!" });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: "Email is invalid." });
     }
 
     if (!["buyer", "seller"].includes(role)) {

@@ -74,18 +74,21 @@ export async function getReviewSummary(req, res) {
 
 export async function createReview(req, res) {
     try {
-        if (req.user.role !== "buyer") {
-            return res.status(403).json({error: "Only buyers can leave reviews"});
+        const body = req.body;
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+            return res.status(400).json({error: "Request body must be a JSON object"});
         }
-        const body = req.body ?? {};
+
         const productId = Number(body.productId);
         const rating = Number(body.rating);
-        const comment = body.comment ? String(body.comment).trim() : "";
+        const comment = typeof body.comment === "string" ? body.comment.trim() : "";
 
-        if(!Number.isInteger(productId) || productId <= 0) {
+        if(!Number.isInteger(productId) || productId <= 0 ||
+            !["number", "string"].includes(typeof body.productId)) {
             return res.status(400).json({error: "Invalid product ID"});
         }
-        if(!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        if(!Number.isInteger(rating) || rating < 1 || rating > 5 ||
+            !["number", "string"].includes(typeof body.rating)) {
             return res.status(400).json({error: "Rating must be a whole number from 1 to 5"});
         }
         if(!comment) {
@@ -93,6 +96,9 @@ export async function createReview(req, res) {
         }
         if (comment.length > 500) {
             return res.status(400).json({error: "Comment must be 500 characters or less"});
+        }
+        if (req.user.role !== "buyer") {
+            return res.status(403).json({error: "Only buyers can leave reviews"});
         }
 
         const purchase = await prisma.orderItem.findFirst({

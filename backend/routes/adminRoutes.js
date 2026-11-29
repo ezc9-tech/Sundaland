@@ -61,7 +61,7 @@ export async function getRecentActivity(req, res) {
 
 export async function approveUser(req, res) {
   try {
-    const id = Number.parseInt(req.params.id, 10);
+    const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "A valid user ID is required" });
@@ -117,7 +117,7 @@ export async function approveUser(req, res) {
 }
 
 export async function setUserActiveStatus(req, res) {
-  const id = Number.parseInt(req.params.id, 10);
+  const id = Number(req.params.id);
   const { isActive } = req.body ?? {};
 
   if (!Number.isInteger(id) || id <= 0 || typeof isActive !== "boolean") {
@@ -214,7 +214,7 @@ export async function getAllProducts(req, res) {
 }
 
 export async function getProductAuditHistory(req, res) {
-  const id = Number.parseInt(req.params.id, 10);
+  const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: "A valid product ID is required" });
   }
@@ -264,7 +264,7 @@ export async function getApprovedProducts(req, res) {
 
 export async function approveProduct(req, res) {
   try {
-    const id = Number.parseInt(req.params.id, 10);
+    const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "A valid product ID is required" });
     }
@@ -320,7 +320,7 @@ export async function approveProduct(req, res) {
 }
 
 export async function setProductActiveStatus(req, res) {
-  const id = Number.parseInt(req.params.id, 10);
+  const id = Number(req.params.id);
   const { isActive } = req.body ?? {};
 
   if (!Number.isInteger(id) || id <= 0 || typeof isActive !== "boolean") {
@@ -494,7 +494,7 @@ export async function denyProduct(req, res) {
 }
 
 export async function setAccountInactive(req, res) {
-  const id = Number.parseInt(req.params.id, 10);
+  const id = Number(req.params.id);
   const { isActive } = req.body ?? {};
 
   if (!Number.isInteger(id) || id <= 0 || typeof isActive !== "boolean") {

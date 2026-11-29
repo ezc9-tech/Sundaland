@@ -21,6 +21,15 @@ function ownedBy(user) {
   return { company: { users: { some: { userId } } } };
 }
 
+function isNumericInput(value) {
+  return (
+    (typeof value === "number" && Number.isFinite(value)) ||
+    (typeof value === "string" &&
+      value.trim() !== "" &&
+      Number.isFinite(Number(value)))
+  );
+}
+
 export function getProductTags(req, res) {
   return res.status(200).json({ tags: PRODUCT_TAGS });
 }
@@ -40,8 +49,8 @@ export async function getProducts(req, res) {
 
 export async function getProductById(req, res) {
   try {
-    const id = parseInt(req.params.id);
-    if (Number.isNaN(id)) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid product id" });
     }
     const product = await prisma.product.findFirst({
@@ -60,12 +69,19 @@ export async function getProductById(req, res) {
 
 export async function createProduct(req, res) {
   try {
-    const { name, price, description, pictureUrl, inventory, tag } = req.body;
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ error: "Request body must be a JSON object" });
+    }
+    const { name, price, description, pictureUrl, inventory, tag } = body;
 
     if (!name || !description || price === undefined) {
       return res
         .status(400)
         .json({ error: "name, price, and description are required" });
+    }
+    if (pictureUrl !== undefined && pictureUrl !== null && typeof pictureUrl !== "string") {
+      return res.status(400).json({ error: "pictureUrl must be a string" });
     }
 
     const nameError = validateProductName(name);
@@ -84,14 +100,15 @@ export async function createProduct(req, res) {
     }
 
     const parsedPrice = Number(price);
-    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+    if (!isNumericInput(price) || parsedPrice < 0) {
       return res
         .status(400)
         .json({ error: "price must be a non-negative number" });
     }
 
     const parsedInventory = inventory === undefined ? 0 : Number(inventory);
-    if (!Number.isInteger(parsedInventory) || parsedInventory < 0) {
+    if ((inventory !== undefined && !isNumericInput(inventory)) ||
+        !Number.isInteger(parsedInventory) || parsedInventory < 0) {
       return res
         .status(400)
         .json({ error: "inventory must be a non-negative whole number" });
@@ -182,8 +199,8 @@ export async function getMyProducts(req, res) {
 
 export async function getMyProduct(req, res) {
   try {
-    const id = parseInt(req.params.id);
-    if (Number.isNaN(id)) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid product ID" });
     }
 
@@ -204,12 +221,16 @@ export async function getMyProduct(req, res) {
 
 export async function updateProduct(req, res) {
   try {
-    const id = parseInt(req.params.id);
-    if (Number.isNaN(id)) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid product ID" });
     }
 
-    const { name, description, price, inventory, pictureUrl, tag } = req.body;
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ error: "Request body must be a JSON object" });
+    }
+    const { name, description, price, inventory, pictureUrl, tag } = body;
     const data = {};
 
     if (name !== undefined) {
@@ -232,7 +253,7 @@ export async function updateProduct(req, res) {
 
     if (price !== undefined) {
       const parsedPrice = Number(price);
-      if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      if (!isNumericInput(price) || parsedPrice < 0) {
         return res.status(400).json({ error: "price must be a non-negative number" });
       }
       data.price = parsedPrice;
@@ -240,13 +261,16 @@ export async function updateProduct(req, res) {
 
     if (inventory !== undefined) {
       const parsedInventory = Number(inventory);
-      if (!Number.isInteger(parsedInventory) || parsedInventory < 0) {
+      if (!isNumericInput(inventory) || !Number.isInteger(parsedInventory) || parsedInventory < 0) {
         return res.status(400).json({ error: "inventory must be a non-negative whole number" });
       }
       data.inventory = parsedInventory;
     }
 
     if (pictureUrl !== undefined) {
+      if (pictureUrl !== null && typeof pictureUrl !== "string") {
+        return res.status(400).json({ error: "pictureUrl must be a string" });
+      }
       data.pictureUrl = pictureUrl ? String(pictureUrl).trim() : null;
     }
 
@@ -301,8 +325,8 @@ export async function updateProduct(req, res) {
 
 export async function deleteProduct(req, res) {
   try {
-    const id = parseInt(req.params.id);
-    if (Number.isNaN(id)) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid product ID" });
     }
 
