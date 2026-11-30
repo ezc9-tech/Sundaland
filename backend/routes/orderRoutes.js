@@ -1,5 +1,6 @@
 import {prisma} from "../utils/prisma.ts";
 import {recordActivity} from "../utils/activityLog.js";
+import {dispatchOrderEvent} from "../utils/webhookDispatcher.js";
 
 function isNumericInput(value) {
     return (
@@ -8,8 +9,6 @@ function isNumericInput(value) {
     );
 }
 
-// Limits order queries to orders containing products the seller's company owns.
-// Admins see everything.
 function sellerOwnsItems(user) {
     if (user?.role === "admin") return {};
 
@@ -56,7 +55,7 @@ export async function createOrder(req,res) {
         if (product.inventory < quantity) {
             return res.status(409).json({error: "not enough stock"});
         }
-        await prisma.$transaction(async (transaction) => {
+        const order = await prisma.$transaction(async (transaction) => {
             const order = await transaction.order.create({
                 data: {
                     totalCost: product.price * quantity,
@@ -89,7 +88,10 @@ export async function createOrder(req,res) {
                     totalCost: Number(product.price) * quantity,
                 },
             });
+            return order;
         });
+
+        dispatchOrderEvent(order.id, "order.created");
         return res.status(201).json({message: "Order placed"});
 
     } catch (error) {
@@ -161,6 +163,8 @@ export async function requestRefund(req,res) {
             });
             return event;
         });
+
+        dispatchOrderEvent(orderId, "order.refund_requested", {reason: reason.trim()});
         return res.status(200).json({message: "Refund requested", activityEvent});
     } catch (error) {
         console.log(error);
@@ -266,6 +270,7 @@ async function resolveRefund(req, res, approve) {
             return updated;
         });
 
+        dispatchOrderEvent(orderId, approve ? "order.refund_approved" : "order.refund_denied");
         return res.status(200).json({
             message: approve ? "Refund approved" : "Refund denied",
             order: updatedOrder,

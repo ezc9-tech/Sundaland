@@ -48,6 +48,7 @@ model User {
   companies     UsersToCompany[]
   listingAudits ProductAuditLog[]
   activityLogs  ActivityLog[]
+  webhooks      Webhook[]
 }
 
 model Company {
@@ -213,4 +214,30 @@ model OrderItem {
 
   @@index([orderId])
   @@index([productId])
+}
+
+model Webhook {
+  id         String   @id @default(cuid())
+  sellerId   Int
+  url        String
+  events     String[]
+  secret     String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  deliveries WebhookDelivery[]
+  seller     User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId])
+}
+
+model WebhookDelivery {
+  id         String   @id @default(cuid())
+  webhookId  String
+  event      String
+  payload    Json
+  status     Int?
+  attempts   Int      @default(0)
+  success    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  webhook    Webhook  @relation(fields: [webhookId], references: [id], onDelete: Cascade)
 }
