@@ -383,7 +383,7 @@ function AdminPage() {
 
   const filteredProductsForAudit = allProducts.filter((product) =>
     matchSearch(product, listingSearch) &&
-      (!showFlaggedOnly || product.reviews?.length > 0),
+      (!showFlaggedOnly || product.reviews?.length > 0) && product.approved == true,
   );
   const listingsWithFlags = allProducts.filter(
     (product) => product.reviews?.length >0,

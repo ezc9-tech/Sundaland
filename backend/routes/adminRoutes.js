@@ -36,6 +36,7 @@ export async function getApprovedUsers(req, res) {
           },
         },
       },
+      orderBy: [{ role: "asc"}]
     });
 
     return res.status(200).json({ approvedUsers });
