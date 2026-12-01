@@ -2,6 +2,7 @@ import { prisma } from "./prisma.ts";
 import bcrypt from "bcrypt";
 import { pathToFileURL } from "node:url";
 import { recordActivity } from "./activityLog.js";
+import { listingSnapshot } from "./listingAudit.js";
 
 async function clearDatabase() {
   console.log("Clearing existing data...");
@@ -309,27 +310,80 @@ export async function seedDatabase() {
     },
   });
 
-  const extraProducts= [
-    {company: "Tech Gadgets Inc.", name: "USB-C Charging Hub", price: 34.5, description: "Seven ports in one slim hub.", inventory: 60, tag: "Computers & Accessories"},
-    {company: "Kitchen Essentials", name: "Glass Storage Jars", price: 22, description: "Airtight jars in three sizes.", inventory: 40, tag: "Home & Kitchen"},
-    {company: "Trail Outfitters", name: "Insulated Water Bottle", price: 28, description: "Keeps drinks cold for 24 hours.", inventory: 50, tag: "Sports & Outdoors"},
-    {company: "Creative Studio", name: "Colored Pencil Set", price: 18, description: "Forty-eight vibrant pencils in a tin.", inventory: 70, tag: "Arts & Crafts"},
-    {company: "Creative Studio", name: "Watercolor Paint Set", price: 24, description: "Twenty-four colors with a brush.", inventory: 45, tag: "Arts & Crafts"},
+  const extraProducts = [
+    { company: "Tech Gadgets Inc.", name: "USB-C Charging Hub", price: 34.5, description: "Seven ports in one slim hub.", inventory: 60, tag: "Computers & Accessories" },
+    { company: "Kitchen Essentials", name: "Glass Storage Jars", price: 22, description: "Airtight jars in three sizes.", inventory: 40, tag: "Home & Kitchen" },
+    { company: "Trail Outfitters", name: "Insulated Water Bottle", price: 28, description: "Keeps drinks cold for 24 hours.", inventory: 50, tag: "Sports & Outdoors" },
+    { company: "Creative Studio", name: "Colored Pencil Set", price: 18, description: "Forty-eight vibrant pencils in a tin.", inventory: 70, tag: "Arts & Crafts" },
+    { company: "Creative Studio", name: "Watercolor Paint Set", price: 24, description: "Twenty-four colors with a brush.", inventory: 45, tag: "Arts & Crafts" },
   ];
-  for (const item of extraProducts) {
-    const company = await prisma.company.findFirst({where: {name: item.company}});
+  for (const { company: companyName, ...product } of extraProducts) {
+    const company = await prisma.company.findUniqueOrThrow({ where: { name: companyName } });
     await prisma.product.create({
-      data: {
-        name: item.name,
-        price: item.price,
-        description: item.description,
-        inventory: item.inventory,
-        tag: item.tag,
-        approved: true,
-        companyId: company.id,
-      },
+      data: { ...product, approved: true, companyId: company.id },
     });
   }
+
+  await prisma.product.update({
+    where: { id: wirelessMouse.id },
+    data: { isActive: false },
+  });
+  const keyboardSnapshot = listingSnapshot({ ...mechanicalKeyboard, company: techCompany });
+  const mouseSnapshot = listingSnapshot({ ...wirelessMouse, company: techCompany });
+  const earlierKeyboard = { ...keyboardSnapshot, description: "Tactile switches with RGB lighting.", inventory: 35 };
+  const sellerActor = {
+    actorId: approvedSeller.id,
+    actorName: `${approvedSeller.firstName} ${approvedSeller.lastName}`,
+    actorEmail: "sarah@techstore.com",
+    actorRole: approvedSeller.role,
+  };
+  const adminActor = {
+    actorId: adminUser.id,
+    actorName: `${adminUser.firstName} ${adminUser.lastName}`,
+    actorEmail: "admin@marketplace.com",
+    actorRole: adminUser.role,
+  };
+  await prisma.productAuditLog.createMany({
+    data: [
+      {
+        productId: mechanicalKeyboard.id, productName: mechanicalKeyboard.name,
+        ...sellerActor, action: "CREATED",
+        currentData: { ...earlierKeyboard, approved: false },
+        createdAt: new Date("2026-11-18T09:30:00"),
+      },
+      {
+        productId: mechanicalKeyboard.id, productName: mechanicalKeyboard.name,
+        ...adminActor, action: "APPROVED",
+        previousData: { ...earlierKeyboard, approved: false },
+        currentData: earlierKeyboard,
+        createdAt: new Date("2026-11-19T14:15:00"),
+      },
+      {
+        productId: mechanicalKeyboard.id, productName: mechanicalKeyboard.name,
+        ...sellerActor, action: "UPDATED",
+        previousData: earlierKeyboard,
+        currentData: keyboardSnapshot,
+        createdAt: new Date("2026-11-28T11:45:00"),
+      },
+      {
+        productId: wirelessMouse.id, productName: wirelessMouse.name,
+        ...sellerActor, action: "CREATED", currentData: { ...mouseSnapshot, approved: false },
+        createdAt: new Date("2026-11-20T08:10:00"),
+      },
+      {
+        productId: wirelessMouse.id, productName: wirelessMouse.name,
+        ...adminActor, action: "APPROVED",
+        previousData: { ...mouseSnapshot, approved: false }, currentData: mouseSnapshot,
+        createdAt: new Date("2026-11-21T09:10:00"),
+      },
+      {
+        productId: wirelessMouse.id, productName: wirelessMouse.name,
+        ...adminActor, action: "DISABLED", previousData: mouseSnapshot,
+        currentData: { ...mouseSnapshot, isActive: false },
+        createdAt: new Date("2026-12-01T10:05:00"),
+      },
+    ],
+  });
 
   await prisma.review.create({
     data: {
@@ -414,8 +468,8 @@ export async function seedDatabase() {
   }
 
   async function addDeliveredReview(email, productName, rating, comment, orderDate, reviewDate) {
-    const buyer = await prisma.user.findFirst({where: {login: {email}}});
-    const product = await prisma.product.findFirst({where: {name: productName}});
+    const buyer = await prisma.user.findFirstOrThrow({where: {login: {email}}});
+    const product = await prisma.product.findFirstOrThrow({where: {name: productName}});
     await prisma.order.create({
       data: {
         totalCost: product.price,
