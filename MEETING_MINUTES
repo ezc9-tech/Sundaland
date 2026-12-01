@@ -72,3 +72,19 @@ Josh: Will work on socket implementation, will work on RTM seller tests
 Jake: will finish playwright tests
 Zane: will work on RTM admin tests
 Will: will work on the RTM buyer tests
+
+(11/17/26)
+RTM finished, Most tests finished, reviews mostly finished
+
+Josh: will finish webhook implementation
+Jake: will work on some review feature changes
+Zane: will work on security tests/ vulnerabilities
+Will: will work on account editing
+
+(12/1/26)
+Fully functional website with webhooks, reviews, and security features. Also more users/products added 
+
+Josh: Presentation
+Jake: Presentation
+Zane: Presentation
+Will: Presentation
