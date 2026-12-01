@@ -89,7 +89,7 @@ export default function ProductsTable({
                       to={`/reviews/${product.id}`}
                       variant="outline-secondary"
                       size="sm"
-                      className="fw-medium"
+                      className="fw-medium d-flex align-items-center"
                     >
                       Reviews
                     </Button>
