@@ -187,14 +187,14 @@ export async function seedDatabase() {
   });
 
   const additionalSellers = [
-    { seller: unapprovedSeller1, company: "Fresh Market", product: "Reusable Shopping Bag" },
-    { seller: unapprovedSeller2, company: "Retail Hub", product: "Desk Organizer" },
-    { seller: unapprovedSeller3, company: "Urban Wares", product: "Travel Mug" },
-    { firstName: "Emma", lastName: "Reed", email: "emma@homestead.com", company: "Homestead Goods", product: "Ceramic Planter" },
-    { firstName: "James", lastName: "Lee", email: "james@outdoors.com", company: "Trail Outfitters", product: "Camping Lantern" },
-    { firstName: "Olivia", lastName: "King", email: "olivia@studio.com", company: "Creative Studio", product: "Sketchbook" },
-    { firstName: "Noah", lastName: "Patel", email: "noah@kitchen.com", company: "Kitchen Essentials", product: "Cooking Utensil Set" },
-    { firstName: "Mia", lastName: "Chen", email: "mia@wellness.com", company: "Wellness Supply", product: "Yoga Mat" },
+    { seller: unapprovedSeller1, company: "Fresh Market", product: "Reusable Shopping Bag", tag: "Home & Kitchen" },
+    { seller: unapprovedSeller2, company: "Retail Hub", product: "Desk Organizer", tag: "Office Products" },
+    { seller: unapprovedSeller3, company: "Urban Wares", product: "Travel Mug", tag: "Home & Kitchen" },
+    { firstName: "Emma", lastName: "Reed", email: "emma@homestead.com", company: "Homestead Goods", product: "Ceramic Planter", tag: "Home & Kitchen" },
+    { firstName: "James", lastName: "Lee", email: "james@outdoors.com", company: "Trail Outfitters", product: "Camping Lantern", tag: "Sports & Outdoors" },
+    { firstName: "Olivia", lastName: "King", email: "olivia@studio.com", company: "Creative Studio", product: "Sketchbook", tag: "Arts & Crafts" },
+    { firstName: "Noah", lastName: "Patel", email: "noah@kitchen.com", company: "Kitchen Essentials", product: "Cooking Utensil Set", tag: "Home & Kitchen" },
+    { firstName: "Mia", lastName: "Chen", email: "mia@wellness.com", company: "Wellness Supply", product: "Yoga Mat", tag: "Sports & Outdoors" },
   ];
 
   for (const entry of additionalSellers) {
@@ -226,6 +226,7 @@ export async function seedDatabase() {
         inventory: 20,
         approved: seller.approved,
         companyId: company.id,
+        tag: entry.tag,
       },
     });
   }
@@ -308,146 +309,6 @@ export async function seedDatabase() {
     },
   });
 
-  await prisma.product.update({
-    where: { id: wirelessMouse.id },
-    data: { isActive: false },
-  });
-
-  await prisma.productAuditLog.createMany({
-    data: [
-      {
-        productId: mechanicalKeyboard.id,
-        productName: mechanicalKeyboard.name,
-        action: "CREATED",
-        actorId: approvedSeller.id,
-        actorName: "Sarah Storeowner",
-        actorEmail: "sarah@techstore.com",
-        actorRole: "seller",
-        currentData: {
-          name: mechanicalKeyboard.name,
-          description: mechanicalKeyboard.description,
-          price: mechanicalKeyboard.price.toString(),
-          inventory: mechanicalKeyboard.inventory,
-          pictureUrl: mechanicalKeyboard.pictureUrl,
-          approved: false,
-          isActive: true,
-          company: "Tech Gadgets Inc.",
-        },
-        createdAt: new Date("2026-11-18T09:30:00"),
-      },
-      {
-        productId: mechanicalKeyboard.id,
-        productName: mechanicalKeyboard.name,
-        action: "APPROVED",
-        actorId: adminUser.id,
-        actorName: "Admin System",
-        actorEmail: "admin@marketplace.com",
-        actorRole: "admin",
-        previousData: {
-          name: mechanicalKeyboard.name,
-          description: mechanicalKeyboard.description,
-          price: mechanicalKeyboard.price.toString(),
-          inventory: mechanicalKeyboard.inventory,
-          pictureUrl: mechanicalKeyboard.pictureUrl,
-          approved: false,
-          isActive: true,
-          company: "Tech Gadgets Inc.",
-        },
-        currentData: {
-          name: mechanicalKeyboard.name,
-          description: mechanicalKeyboard.description,
-          price: mechanicalKeyboard.price.toString(),
-          inventory: mechanicalKeyboard.inventory,
-          pictureUrl: mechanicalKeyboard.pictureUrl,
-          approved: true,
-          isActive: true,
-          company: "Tech Gadgets Inc.",
-        },
-        createdAt: new Date("2026-11-19T14:15:00"),
-      },
-      {
-        productId: mechanicalKeyboard.id,
-        productName: mechanicalKeyboard.name,
-        action: "UPDATED",
-        actorId: approvedSeller.id,
-        actorName: "Sarah Storeowner",
-        actorEmail: "sarah@techstore.com",
-        actorRole: "seller",
-        previousData: {
-          name: mechanicalKeyboard.name,
-          description: "Tactile switches with RGB lighting.",
-          price: mechanicalKeyboard.price.toString(),
-          inventory: 35,
-          pictureUrl: mechanicalKeyboard.pictureUrl,
-          approved: true,
-          isActive: true,
-          company: "Tech Gadgets Inc.",
-        },
-        currentData: {
-          name: mechanicalKeyboard.name,
-          description: mechanicalKeyboard.description,
-          price: mechanicalKeyboard.price.toString(),
-          inventory: mechanicalKeyboard.inventory,
-          pictureUrl: mechanicalKeyboard.pictureUrl,
-          approved: true,
-          isActive: true,
-          company: "Tech Gadgets Inc.",
-        },
-        createdAt: new Date("2026-11-28T11:45:00"),
-      },
-      {
-        productId: wirelessMouse.id,
-        productName: wirelessMouse.name,
-        action: "CREATED",
-        actorId: approvedSeller.id,
-        actorName: "Sarah Storeowner",
-        actorEmail: "sarah@techstore.com",
-        actorRole: "seller",
-        currentData: {
-          name: wirelessMouse.name,
-          description: wirelessMouse.description,
-          price: wirelessMouse.price.toString(),
-          inventory: wirelessMouse.inventory,
-          pictureUrl: wirelessMouse.pictureUrl,
-          approved: true,
-          isActive: true,
-          company: "Tech Gadgets Inc.",
-        },
-        createdAt: new Date("2026-11-20T08:10:00"),
-      },
-      {
-        productId: wirelessMouse.id,
-        productName: wirelessMouse.name,
-        action: "DISABLED",
-        actorId: adminUser.id,
-        actorName: "Admin System",
-        actorEmail: "admin@marketplace.com",
-        actorRole: "admin",
-        previousData: {
-          name: wirelessMouse.name,
-          description: wirelessMouse.description,
-          price: wirelessMouse.price.toString(),
-          inventory: wirelessMouse.inventory,
-          pictureUrl: wirelessMouse.pictureUrl,
-          approved: true,
-          isActive: true,
-          company: "Tech Gadgets Inc.",
-        },
-        currentData: {
-          name: wirelessMouse.name,
-          description: wirelessMouse.description,
-          price: wirelessMouse.price.toString(),
-          inventory: wirelessMouse.inventory,
-          pictureUrl: wirelessMouse.pictureUrl,
-          approved: true,
-          isActive: false,
-          company: "Tech Gadgets Inc.",
-        },
-        createdAt: new Date("2026-12-01T10:05:00"),
-      },
-    ],
-  });
-
   await prisma.review.create({
     data: {
       rating: 5,
@@ -528,6 +389,64 @@ export async function seedDatabase() {
         productId: reviewer.product.id,
       },
     });
+  }
+
+  async function addDeliveredReview(email, productName, rating, comment, orderDate, reviewDate) {
+    const buyer = await prisma.user.findFirst({where: {login: {email}}});
+    const product = await prisma.product.findFirst({where: {name: productName}});
+    await prisma.order.create({
+      data: {
+        totalCost: product.price,
+        status: "DELIVERED",
+        orderDate: new Date(orderDate),
+        shippingAddress: buyer.address,
+        userId: buyer.id,
+        items: {
+          create: [{productId: product.id, quantity: 1, priceAtPurchase: product.price}],
+        },
+      },
+    });
+    await prisma.review.create({
+      data: {
+        rating,
+        comment,
+        createdAt: new Date(reviewDate),
+        userId: buyer.id,
+        productId: product.id,
+      },
+    });
+  }
+
+  const extraReviews = [
+    ["bob.buyer@gmail.com", "Ultra Wireless Mouse", 5, "Switched from a cheap mouse and the difference is huge.", "2026-10-26", "2026-11-03"],
+    ["tony.stark@gmail.com", "Ultra Wireless Mouse", 4, "Solid for the price. I would add a few more buttons.", "2026-10-30", "2026-11-10"],
+    ["steve.rogers@gmail.com", "Ultra Wireless Mouse", 5, "Simple, reliable, and the battery lasts forever.", "2026-11-01", "2026-11-12"],
+    ["clint.barton@gmail.com", "Pro Mechanical Keyboard", 3, "Nice feel, but too loud for an office.", "2026-11-02", "2026-11-13"],
+    ["nat.rushman@gmail.com", "Pro Mechanical Keyboard", 4, "Great layout and the keys feel good.", "2026-11-04", "2026-11-15"],
+
+    ["bob.buyer@gmail.com", "Ceramic Planter", 5, "Looks great on my desk and the drainage hole works well.", "2026-10-28", "2026-11-04"],
+    ["clint.barton@gmail.com", "Ceramic Planter", 2, "Arrived with a chip on the rim. Seller was polite about it.", "2026-11-03", "2026-11-12"],
+    ["bob.buyer@gmail.com", "Camping Lantern", 4, "Bright enough for the whole tent. Battery life is decent.", "2026-10-29", "2026-11-06"],
+    ["steve.rogers@gmail.com", "Camping Lantern", 5, "Took it on a weekend trip and it never let me down.", "2026-11-05", "2026-11-14"],
+    ["tony.stark@gmail.com", "Sketchbook", 4, "Thick paper that handles ink well. A bit small for my taste.", "2026-11-01", "2026-11-09"],
+    ["nat.rushman@gmail.com", "Sketchbook", 5, "The paper quality is perfect and the binding lies flat.", "2026-11-06", "2026-11-16"],
+    ["steve.rogers@gmail.com", "Cooking Utensil Set", 3, "Does the job, but the spatula bends in hot pans.", "2026-11-07", "2026-11-17"],
+    ["clint.barton@gmail.com", "Cooking Utensil Set", 4, "Good value for a full set, and easy to clean.", "2026-11-08", "2026-11-18"],
+    ["tony.stark@gmail.com", "Yoga Mat", 5, "Great grip and cushioning without being too thick.", "2026-11-09", "2026-11-18"],
+    ["nat.rushman@gmail.com", "Yoga Mat", 4, "Comfortable, though it has a rubbery smell at first.", "2026-11-10", "2026-11-19"],
+    ["tony.stark@gmail.com", "USB-C Charging Hub", 4, "Solid build, but it gets warm under load.", "2026-11-06", "2026-11-15"],
+    ["bruce.banner@gmail.com", "USB-C Charging Hub", 3, "Works fine, though one port was loose out of the box.", "2026-11-08", "2026-11-17"],
+    ["bob.buyer@gmail.com", "Glass Storage Jars", 5, "Airtight and easy to clean. I bought a second set.", "2026-11-05", "2026-11-13"],
+    ["nat.rushman@gmail.com", "Glass Storage Jars", 4, "Look great on the shelf. The lids are a little tight.", "2026-11-09", "2026-11-18"],
+    ["steve.rogers@gmail.com", "Insulated Water Bottle", 5, "Ice was still there after a full day of hiking.", "2026-11-10", "2026-11-19"],
+    ["bruce.banner@gmail.com", "Insulated Water Bottle", 4, "Survived a drop and a few dents. Great bottle.", "2026-11-11", "2026-11-20"],
+    ["clint.barton@gmail.com", "Colored Pencil Set", 4, "Bright colors and they sharpen well.", "2026-11-12", "2026-11-20"],
+    ["tony.stark@gmail.com", "Colored Pencil Set", 5, "Smooth to blend. Perfect for my sketches.", "2026-11-13", "2026-11-21"],
+    ["nat.rushman@gmail.com", "Watercolor Paint Set", 3, "Good colors, but the brush frays quickly.", "2026-11-14", "2026-11-22"],
+    ["bob.buyer@gmail.com", "Watercolor Paint Set", 4, "Great for beginners, and the colors mix well.", "2026-11-15", "2026-11-23"],
+  ];
+  for(const review of extraReviews) {
+    await addDeliveredReview(...review);
   }
 
   await prisma.paymentInfo.create({
