@@ -127,6 +127,19 @@ test("seeds the products referenced by the extra reviews and delivered orders", 
   }
 });
 
+test("keeps pending listings out of all seeded orders", async () => {
+  await seedDatabase();
+
+  expect(records.product.some((product) => !product.approved)).toBe(true);
+  expect(records.order.some((order) => order.status === "CANCELLED")).toBe(true);
+  for (const order of records.order) {
+    for (const item of order.items.create) {
+      expect(records.product.find((product) => product.id === item.productId))
+        .toEqual(expect.objectContaining({ approved: true }));
+    }
+  }
+});
+
 test("seeds pending, approved, and denied refunds for a buyer and seller, including after reseeding", async () => {
   await seedDatabase();
   await seedDatabase();

@@ -261,7 +261,7 @@ export async function seedDatabase() {
     },
   });
 
-  const vrHeadset = await prisma.product.create({
+  await prisma.product.create({
     data: {
       name: "Prototype VR Headset",
       price: 399.99,
@@ -596,16 +596,16 @@ export async function seedDatabase() {
 
   await prisma.order.create({
     data: {
-      totalCost: 399.99,
+      totalCost: mechanicalKeyboard.price,
       status: "CANCELLED",
       shippingAddress: approvedBuyer.address,
       userId: approvedBuyer.id,
       items: {
         create: [
           {
-            productId: vrHeadset.id,
+            productId: mechanicalKeyboard.id,
             quantity: 1,
-            priceAtPurchase: 399.99,
+            priceAtPurchase: mechanicalKeyboard.price,
           },
         ],
       },

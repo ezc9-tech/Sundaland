@@ -78,7 +78,7 @@ npm run seed_db
 
 The seed script clears existing application data before inserting its sample users, companies, products, and related records. Only run it against a database where it is safe to replace the current data.
 
-Seeded accounts share the password `1234`. Use `admin@marketplace.com` for the admin, `sarah@techstore.com` for a seller with sales and refund requests, and `bob.buyer@gmail.com` for a buyer with requested, approved, and denied refunds. Approved refunds appear as cancelled orders; denied refunds retain their previous order status. The activity log records the refund decisions. Pending accounts and listings remain available for testing admin approvals.
+Seeded accounts share the password `1234`. Use `admin@marketplace.com` for the admin, `sarah@techstore.com` for a seller with sales and refund requests, and `bob.buyer@gmail.com` for a buyer with requested, approved, and denied refunds. Approved refunds appear as cancelled orders; denied refunds retain their previous order status. The activity log records the refund decisions. Pending accounts and listings remain available for testing admin approvals; seeded orders contain only approved listings.
 
 The Prisma config is named `prisma7.config.ts` rather than Prisma's default `prisma.config.ts`, so pass `--config prisma7.config.ts` to Prisma CLI commands. `prisma generate` creates the Prisma Client in `backend/generated/prisma`. That generated folder is intentionally ignored by Git, so run generate after cloning, installing dependencies, or changing the Prisma schema. `migrate dev` applies the checked-in migrations to your development database. When you change `prisma/schema.prisma`, create and apply a named migration, then regenerate the client:
 
