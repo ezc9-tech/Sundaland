@@ -1,8 +1,12 @@
 import { prisma } from "./prisma.ts";
 import bcrypt from "bcrypt";
+import { pathToFileURL } from "node:url";
+import { recordActivity } from "./activityLog.js";
 
 async function clearDatabase() {
   console.log("Clearing existing data...");
+  await prisma.activityLog.deleteMany();
+  await prisma.productAuditLog.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
   await prisma.paymentInfo.deleteMany();
@@ -16,7 +20,7 @@ async function clearDatabase() {
   await prisma.user.deleteMany();
 }
 
-async function seedDatabase() {
+export async function seedDatabase() {
   await clearDatabase();
   console.log("Seeding database...");
 
@@ -181,6 +185,50 @@ async function seedDatabase() {
       users: { create: { userId: unapprovedSeller.id } }, 
     },
   });
+
+  const additionalSellers = [
+    { seller: unapprovedSeller1, company: "Fresh Market", product: "Reusable Shopping Bag" },
+    { seller: unapprovedSeller2, company: "Retail Hub", product: "Desk Organizer" },
+    { seller: unapprovedSeller3, company: "Urban Wares", product: "Travel Mug" },
+    { firstName: "Emma", lastName: "Reed", email: "emma@homestead.com", company: "Homestead Goods", product: "Ceramic Planter" },
+    { firstName: "James", lastName: "Lee", email: "james@outdoors.com", company: "Trail Outfitters", product: "Camping Lantern" },
+    { firstName: "Olivia", lastName: "King", email: "olivia@studio.com", company: "Creative Studio", product: "Sketchbook" },
+    { firstName: "Noah", lastName: "Patel", email: "noah@kitchen.com", company: "Kitchen Essentials", product: "Cooking Utensil Set" },
+    { firstName: "Mia", lastName: "Chen", email: "mia@wellness.com", company: "Wellness Supply", product: "Yoga Mat" },
+  ];
+
+  for (const entry of additionalSellers) {
+    const seller = entry.seller ?? await prisma.user.create({
+      data: {
+        firstName: entry.firstName,
+        lastName: entry.lastName,
+        phoneNumber: "555-0101",
+        role: "seller",
+        address: "100 Market Street, Austin, TX",
+        dateOfBirth: new Date("1990-01-01"),
+        approved: true,
+        login: { create: { email: entry.email, password: defaultPassword } },
+      },
+    });
+    const company = await prisma.company.create({
+      data: {
+        name: entry.company,
+        address: seller.address,
+        phoneNumber: seller.phoneNumber,
+        users: { create: { userId: seller.id } },
+      },
+    });
+    await prisma.product.create({
+      data: {
+        name: entry.product,
+        price: 25,
+        description: `A sample listing from ${entry.company}.`,
+        inventory: 20,
+        approved: seller.approved,
+        companyId: company.id,
+      },
+    });
+  }
 
   
   const mechanicalKeyboard = await prisma.product.create({
@@ -429,14 +477,74 @@ async function seedDatabase() {
     },
   });
 
+  await prisma.order.create({
+    data: {
+      totalCost: mechanicalKeyboard.price,
+      status: "DELIVERED",
+      orderDate: new Date("2026-10-15"),
+      shippingAddress: unapprovedBuyer.address,
+      userId: unapprovedBuyer.id,
+      items: {
+        create: [{
+          productId: mechanicalKeyboard.id,
+          quantity: 1,
+          priceAtPurchase: mechanicalKeyboard.price,
+        }],
+      },
+    },
+  });
+
+  const refunds = [
+    { status: "REFUND_REQUESTED", reason: "The keyboard arrived damaged.", previousStatus: "SHIPPED" },
+    { status: "CANCELLED", reason: "The keyboard did not work.", previousStatus: "DELIVERED", action: "REFUND_APPROVED" },
+    { status: "DELIVERED", reason: "The keyboard was not what I expected.", previousStatus: "DELIVERED", action: "REFUND_DENIED" },
+  ];
+  for (const refund of refunds) {
+    const order = await prisma.order.create({
+      data: {
+        totalCost: mechanicalKeyboard.price,
+        status: refund.status,
+        orderDate: new Date("2026-10-20"),
+        shippingAddress: approvedBuyer.address,
+        refundReason: refund.reason,
+        userId: approvedBuyer.id,
+        items: {
+          create: [{
+            productId: mechanicalKeyboard.id,
+            quantity: 1,
+            priceAtPurchase: mechanicalKeyboard.price,
+          }],
+        },
+      },
+    });
+    await recordActivity(prisma, {
+      actor: approvedBuyer,
+      action: "REFUND_REQUESTED",
+      entityType: "ORDER",
+      entityId: order.id,
+      details: { previousStatus: refund.previousStatus, status: "REFUND_REQUESTED" },
+    });
+    if (refund.action) {
+      await recordActivity(prisma, {
+        actor: approvedSeller,
+        action: refund.action,
+        entityType: "ORDER",
+        entityId: order.id,
+        details: { previousStatus: "REFUND_REQUESTED", status: refund.status },
+      });
+    }
+  }
+
   console.log("Database seeded successfully with all models and mixed states!");
 }
 
-seedDatabase()
-  .catch((e) => {
-    console.error("Error seeding database:", e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  seedDatabase()
+    .catch((e) => {
+      console.error("Error seeding database:", e);
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}
